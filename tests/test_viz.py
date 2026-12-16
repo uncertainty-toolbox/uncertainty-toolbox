@@ -66,6 +66,50 @@ def test_plot_calibration_returns(get_test_set, get_fig_ax):
     assert isinstance(ax, matplotlib.axes.Axes)
 
 
+def test_plot_calibration_flip_axes(get_test_set):
+    """Test if plot_calibration flips axes and labels when flip_axes=True."""
+    y_pred, y_std, y_true, _ = get_test_set
+    exp_props = np.array([0.0, 0.5, 1.0])
+    obs_props = np.array([0.0, 0.25, 1.0])
+
+    _, ax_default = plt.subplots(1, 1, figsize=(5, 5))
+    plot_calibration(
+        y_pred, y_std, y_true, exp_props=exp_props, obs_props=obs_props, ax=ax_default
+    )
+    assert ax_default.get_xlabel() == "Predicted Proportion in Interval"
+    assert ax_default.get_ylabel() == "Observed Proportion in Interval"
+    np.testing.assert_allclose(ax_default.lines[1].get_xdata(), exp_props)
+    np.testing.assert_allclose(ax_default.lines[1].get_ydata(), obs_props)
+
+    _, ax_flipped = plt.subplots(1, 1, figsize=(5, 5))
+    plot_calibration(
+        y_pred,
+        y_std,
+        y_true,
+        exp_props=exp_props,
+        obs_props=obs_props,
+        ax=ax_flipped,
+        flip_axes=True,
+    )
+    assert ax_flipped.get_xlabel() == "Observed Proportion in Interval"
+    assert ax_flipped.get_ylabel() == "Predicted Proportion in Interval"
+    np.testing.assert_allclose(ax_flipped.lines[1].get_xdata(), obs_props)
+    np.testing.assert_allclose(ax_flipped.lines[1].get_ydata(), exp_props)
+    assert len(ax_flipped.collections) == 1
+    assert ax_flipped.texts[0].get_text() == ax_default.texts[0].get_text()
+
+    default_verts = ax_default.collections[0].get_paths()[0].vertices
+    flipped_verts = ax_flipped.collections[0].get_paths()[0].vertices
+    np.testing.assert_allclose(flipped_verts[:, 0], default_verts[:, 1])
+    np.testing.assert_allclose(flipped_verts[:, 1], default_verts[:, 0])
+
+    _, ax_computed = plt.subplots(1, 1, figsize=(5, 5))
+    plot_calibration(y_pred, y_std, y_true, ax=ax_computed, flip_axes=True)
+    assert ax_computed.get_xlabel() == "Observed Proportion in Interval"
+    assert ax_computed.get_ylabel() == "Predicted Proportion in Interval"
+    plt.close("all")
+
+
 def test_plot_adversarial_group_calibration_returns(get_test_set, get_fig_ax):
     """Test if plot_adversarial_group_calibration returns correct type."""
     y_pred, y_std, y_true, _ = get_test_set
