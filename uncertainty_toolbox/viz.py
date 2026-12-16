@@ -259,6 +259,7 @@ def plot_calibration(
     obs_props: Union[np.ndarray, None] = None,
     ax: Union[matplotlib.axes.Axes, None] = None,
     prop_type: str = "interval",
+    flip_axes: bool = False,
 ) -> matplotlib.axes.Axes:
     """Plot the observed proportion vs prediction proportion of outputs falling into a
     range of intervals, and display miscalibration area.
@@ -276,6 +277,8 @@ def plot_calibration(
         prop_type: "interval" to measure observed proportions for centered prediction intervals,
                    and "quantile" for observed proportions below a predicted quantile.
                    Ignored if exp_props and obs_props are provided as inputs.
+        flip_axes: if True, plot observed proportions on the x-axis and predicted
+                   proportions on the y-axis (matching parity plots).
 
     Returns:
         matplotlib.axes.Axes object with plot added.
@@ -314,12 +317,22 @@ def plot_calibration(
 
     # Plot
     ax.plot([0, 1], [0, 1], "--", label="Ideal", c="#ff7f0e")
-    ax.plot(exp_proportions, obs_proportions, label=curve_label, c="#1f77b4")
-    ax.fill_between(exp_proportions, exp_proportions, obs_proportions, alpha=0.2)
+    if flip_axes:
+        x_vals, y_vals = obs_proportions, exp_proportions
+        xlabel = "Observed Proportion in Interval"
+        ylabel = "Predicted Proportion in Interval"
+        fill_fn = ax.fill_betweenx
+    else:
+        x_vals, y_vals = exp_proportions, obs_proportions
+        xlabel = "Predicted Proportion in Interval"
+        ylabel = "Observed Proportion in Interval"
+        fill_fn = ax.fill_between
+    ax.plot(x_vals, y_vals, label=curve_label, c="#1f77b4")
+    fill_fn(exp_proportions, exp_proportions, obs_proportions, alpha=0.2)
 
     # Format plot
-    ax.set_xlabel("Predicted Proportion in Interval")
-    ax.set_ylabel("Observed Proportion in Interval")
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel(ylabel)
     ax.axis("square")
 
     buff = 0.01
